@@ -3,15 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>PS2 System</title>
 <style>
   * {
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
-    -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
   }
   body, html {
@@ -23,7 +20,6 @@
     color: #e0e8ff;
     font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", sans-serif;
     overflow: hidden;
-    touch-action: manipulation;
   }
   canvas {
     position: fixed;
@@ -32,6 +28,7 @@
     width: 100%;
     height: 100%;
     z-index: 1;
+    pointer-events: none;
   }
   #ui-layer {
     position: relative;
@@ -41,9 +38,9 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: calc(env(safe-area-inset-top, 20px) + 12px) 24px calc(env(safe-area-inset-bottom, 20px) + 16px);
+    padding: 36px 24px 36px;
     opacity: 0;
-    transition: opacity 1.2s ease-in;
+    transition: opacity 0.8s ease-in;
   }
   #ui-layer.visible {
     opacity: 1;
@@ -61,16 +58,17 @@
     margin: auto 0 auto 6%;
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: 24px;
   }
   .menu-item {
     font-size: 1.65rem;
     font-weight: 300;
     letter-spacing: 0.1em;
     color: #7c93bd;
-    padding: 8px 12px 8px 22px;
+    padding: 10px 12px 10px 22px;
     position: relative;
     transition: all 0.2s ease;
+    cursor: pointer;
   }
   .menu-item.active {
     color: #ffffff;
@@ -93,10 +91,8 @@
   #sub-panel {
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 18, 0.88);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    z-index: 5;
+    background: rgba(2, 6, 18, 0.9);
+    z-index: 20;
     display: none;
     flex-direction: column;
     justify-content: center;
@@ -109,7 +105,7 @@
   }
   .panel-box {
     border: 1px solid rgba(110, 170, 255, 0.45);
-    background: linear-gradient(180deg, rgba(16, 36, 78, 0.7) 0%, rgba(5, 12, 30, 0.95) 100%);
+    background: linear-gradient(180deg, rgba(16, 36, 78, 0.85) 0%, rgba(5, 12, 30, 0.98) 100%);
     box-shadow: 0 0 30px rgba(40, 110, 255, 0.3);
     padding: 26px 20px;
     max-width: 360px;
@@ -129,6 +125,7 @@
     line-height: 1.8;
     color: #dce8ff;
     margin-bottom: 22px;
+    white-space: pre-line;
   }
   .bottom-guide {
     display: flex;
@@ -142,7 +139,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 16px;
+    padding: 12px 18px;
+    cursor: pointer;
   }
   .icon-circle {
     display: inline-flex;
@@ -155,7 +153,6 @@
     color: #ff6688;
     font-size: 0.8rem;
     font-weight: bold;
-    box-shadow: 0 0 6px rgba(255, 102, 136, 0.6);
   }
   .icon-cross {
     display: inline-flex;
@@ -168,46 +165,41 @@
     color: #66b3ff;
     font-size: 0.85rem;
     font-weight: bold;
-    box-shadow: 0 0 6px rgba(102, 179, 255, 0.6);
   }
   #boot-screen {
     position: fixed;
     inset: 0;
     background: #000;
-    z-index: 10;
+    z-index: 50;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    transition: opacity 1s ease;
+    cursor: pointer;
+    transition: opacity 0.8s ease;
   }
   #boot-screen.fade-out {
     opacity: 0;
     pointer-events: none;
   }
   .boot-text {
-    font-size: 1.1rem;
+    font-size: 1.2rem;
     letter-spacing: 0.2em;
     color: #8cb8ff;
     text-shadow: 0 0 15px #3385ff;
-    animation: pulse 2s infinite;
+    padding: 20px;
   }
   .boot-sub {
-    margin-top: 12px;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: #5577aa;
-  }
-  @keyframes pulse {
-    0%, 100% { opacity: 0.4; }
-    50% { opacity: 1; }
   }
 </style>
 </head>
 <body>
 
-<div id="boot-screen">
+<div id="boot-screen" onclick="startSystem()">
   <div class="boot-text">TAP TO POWER ON</div>
-  <div class="boot-sub">※マナーモード解除で音が鳴ります</div>
+  <div class="boot-sub">画面をタップして起動</div>
 </div>
 
 <canvas id="bg-canvas"></canvas>
@@ -218,231 +210,200 @@
     <span id="clock">2000/03/04 00:00:00</span>
   </div>
 
-  <div class="menu-container" id="menu">
-    <div class="menu-item active" data-index="0">ブラウザ</div>
-    <div class="menu-item" data-index="1">システム設定</div>
-    <div class="menu-item" data-index="2">バージョン情報</div>
+  <div class="menu-container">
+    <div class="menu-item active" onclick="selectMenu(0)">ブラウザ</div>
+    <div class="menu-item" onclick="selectMenu(1)">システム設定</div>
+    <div class="menu-item" onclick="selectMenu(2)">バージョン情報</div>
   </div>
 
   <div class="bottom-guide">
-    <div class="btn-guide" id="btn-enter"><span class="icon-circle">○</span> 決定</div>
-    <div class="btn-guide" id="btn-back"><span class="icon-cross">×</span> 戻る</div>
+    <div class="btn-guide" onclick="openPanel()"><span class="icon-circle">○</span> 決定</div>
+    <div class="btn-guide" onclick="closePanel()"><span class="icon-cross">×</span> 戻る</div>
   </div>
 </div>
 
-<div id="sub-panel">
-  <div class="panel-box">
+<div id="sub-panel" onclick="closePanel()">
+  <div class="panel-box" onclick="event.stopPropagation()">
     <div class="panel-title" id="panel-title">タイトル</div>
     <div class="panel-content" id="panel-content">内容</div>
-    <div class="btn-guide" id="panel-close" style="justify-content:center;">
+    <div class="btn-guide" onclick="closePanel()" style="justify-content:center;">
       <span class="icon-cross">×</span> 閉じる
     </div>
   </div>
 </div>
 
 <script>
-  let audioCtx = null;
+  var audioCtx = null;
+  var started = false;
+  var selectedIndex = 0;
 
-  function unlockAndPlayBoot() {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!audioCtx) {
-      audioCtx = new AudioContext();
+  var menuData = [
+    {
+      title: "ブラウザ",
+      content: "メモリーカード (PS2) が見つかりません。\nディスクがセットされていません。"
+    },
+    {
+      title: "システム設定",
+      content: "時計設定：24時間表示\n画面サイズ：16:9\nデジタル出力（光）：入\n言語：日本語"
+    },
+    {
+      title: "バージョン情報",
+      content: "コンソール：SCPH-15000\nブラウザ：1.20\nCDプレイヤー：1.20\nPlayStation®ドライバー：1.10"
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
+  ];
 
-    const freqs = [110, 164.81, 220, 277.18, 329.63, 440];
-    const now = audioCtx.currentTime;
-    freqs.forEach((f, i) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+  function playBootSound() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      var freqs = [110, 164.81, 220, 277.18, 329.63, 440];
+      var now = audioCtx.currentTime;
+      for (var i = 0; i < freqs.length; i++) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freqs[i] * 0.96, now);
+        osc.frequency.exponentialRampToValueAtTime(freqs[i], now + 1.4);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.05, now + 0.7 + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 3.3);
+      }
+    } catch (e) {}
+  }
+
+  function playSe(type) {
+    try {
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var now = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(f * 0.96, now);
-      osc.frequency.exponentialRampToValueAtTime(f, now + 1.4);
 
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.05, now + 0.7 + i * 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.5);
+      if (type === 'move') {
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      } else if (type === 'enter') {
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(1100, now + 0.18);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      } else if (type === 'back') {
+        osc.frequency.setValueAtTime(480, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.15);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      }
 
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 3.6);
-    });
+      osc.stop(now + 0.25);
+    } catch (e) {}
   }
 
-  function playSe(type) {
-    if (!audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
+  function startSystem() {
+    if (started) return;
+    started = true;
+    var boot = document.getElementById('boot-screen');
+    boot.classList.add('fade-out');
+    setTimeout(function() {
+      boot.style.display = 'none';
+    }, 800);
+    document.getElementById('ui-layer').classList.add('visible');
+    playBootSound();
+  }
 
-    if (type === 'move') {
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-    } else if (type === 'enter') {
-      osc.frequency.setValueAtTime(660, now);
-      osc.frequency.exponentialRampToValueAtTime(1100, now + 0.18);
-      gain.gain.setValueAtTime(0.1, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-    } else if (type === 'back') {
-      osc.frequency.setValueAtTime(480, now);
-      osc.frequency.exponentialRampToValueAtTime(280, now + 0.15);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  function selectMenu(index) {
+    var items = document.querySelectorAll('.menu-item');
+    if (selectedIndex === index) {
+      openPanel();
+      return;
     }
-
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.25);
+    selectedIndex = index;
+    for (var i = 0; i < items.length; i++) {
+      if (i === selectedIndex) {
+        items[i].classList.add('active');
+      } else {
+        items[i].classList.remove('active');
+      }
+    }
+    playSe('move');
   }
 
-  // 7つの光のオーブアニメーション
-  const canvas = document.getElementById('bg-canvas');
-  const ctx = canvas.getContext('2d');
-  let width, height;
-
-  function resize() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
+  function openPanel() {
+    playSe('enter');
+    document.getElementById('panel-title').textContent = menuData[selectedIndex].title;
+    document.getElementById('panel-content').textContent = menuData[selectedIndex].content;
+    document.getElementById('sub-panel').classList.add('open');
   }
-  window.addEventListener('resize', resize);
-  resize();
 
-  const orbs = Array.from({ length: 7 }, (_, i) => ({
-    angle: (Math.PI * 2 / 7) * i
-  }));
-
-  let time = 0;
-  function animate() {
-    ctx.fillStyle = 'rgba(2, 6, 16, 0.25)';
-    ctx.fillRect(0, 0, width, height);
-
-    time += 0.016;
-    const centerX = width * 0.65;
-    const centerY = height * 0.45;
-    const orbitRadiusX = Math.min(width, height) * 0.24;
-    const orbitRadiusY = Math.min(width, height) * 0.15;
-
-    orbs.forEach((orb, idx) => {
-      const currentAngle = orb.angle + time;
-      const x = centerX + Math.cos(currentAngle) * orbitRadiusX + Math.sin(time * 0.7 + idx) * 16;
-      const y = centerY + Math.sin(currentAngle) * orbitRadiusY + Math.cos(time * 0.5 + idx) * 12;
-      const scale = 0.75 + Math.sin(currentAngle) * 0.35;
-
-      const grad = ctx.createRadialGradient(x, y, 1, x, y, 38 * scale);
-      grad.addColorStop(0, 'rgba(220, 240, 255, 0.95)');
-      grad.addColorStop(0.25, 'rgba(80, 160, 255, 0.55)');
-      grad.addColorStop(0.6, 'rgba(20, 70, 200, 0.15)');
-      grad.addColorStop(1, 'rgba(0, 10, 40, 0)');
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(x, y, 38 * scale, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    requestAnimationFrame(animate);
+  function closePanel() {
+    var panel = document.getElementById('sub-panel');
+    if (panel.classList.contains('open')) {
+      playSe('back');
+      panel.classList.remove('open');
+    }
   }
-  animate();
 
-  // メニューデータと操作
-  const menuItems = document.querySelectorAll('.menu-item');
-  const subPanel = document.getElementById('sub-panel');
-  const panelTitle = document.getElementById('panel-title');
-  const panelContent = document.getElementById('panel-content');
-  let selectedIndex = 0;
+  // 時計更新
+  function updateClock() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = ('0' + (now.getMonth() + 1)).slice(-2);
+    var d = ('0' + now.getDate()).slice(-2);
+    var hh = ('0' + now.getHours()).slice(-2);
+    var mm = ('0' + now.getMinutes()).slice(-2);
+    var ss = ('0' + now.getSeconds()).slice(-2);
+    document.getElementById('clock').textContent = y + '/' + m + '/' + d + ' ' + hh + ':' + mm + ':' + ss;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
 
-  const menuData = [
-    {
-      title: "ブラウザ",
-      content: "メモリーカード (PS2) が見つかりません。<br>ディスクがセットされていません。"
-    },
-    {content: "時計設定：24時間表示
-画面サイズ：16:9
-デジタル出力（光）：入
-言語：日本語"
-},
-{
-title: "バージョン情報",
-content: "コンソール：SCPH-15000
-ブラウザ：1.20
-CDプレイヤー：1.20
-PlayStation®ドライバー：1.10"
-}
-];
-function updateMenu(newIndex) {
-if (newIndex < 0) newIndex = menuItems.length - 1;
-if (newIndex >= menuItems.length) newIndex = 0;
-if (selectedIndex !== newIndex) {
-selectedIndex = newIndex;
-menuItems.forEach((item, i) => {
-item.classList.toggle('active', i === selectedIndex);
+  // 背景オーブアニメーション
+  var canvas = document.getElementById('bg-canvas');
+  var ctx = canvas.getContext('2d');
+var width = canvas.width = window.innerWidth;
+var height = canvas.height = window.innerHeight;
+window.addEventListener('resize', function() {
+width = canvas.width = window.innerWidth;
+height = canvas.height = window.innerHeight;
 });
-playSe('move');
+var time = 0;
+function animate() {
+ctx.fillStyle = 'rgba(2, 6, 16, 0.25)';
+ctx.fillRect(0, 0, width, height);
+time += 0.016;
+var centerX = width * 0.65;
+var centerY = height * 0.45;
+var orbitX = Math.min(width, height) * 0.24;
+var orbitY = Math.min(width, height) * 0.15;
+for (var i = 0; i < 7; i++) {
+var angle = (Math.PI * 2 / 7) * i + time;
+var x = centerX + Math.cos(angle) * orbitX + Math.sin(time * 0.7 + i) * 16;
+var y = centerY + Math.sin(angle) * orbitY + Math.cos(time * 0.5 + i) * 12;
+var scale = 0.75 + Math.sin(angle) * 0.35;
+var grad = ctx.createRadialGradient(x, y, 1, x, y, 38 * scale);
+grad.addColorStop(0, 'rgba(220, 240, 255, 0.95)');
+grad.addColorStop(0.25, 'rgba(80, 160, 255, 0.55)');
+grad.addColorStop(0.6, 'rgba(20, 70, 200, 0.15)');
+grad.addColorStop(1, 'rgba(0, 10, 40, 0)');
+ctx.fillStyle = grad;
+ctx.beginPath();
+ctx.arc(x, y, 38 * scale, 0, Math.PI * 2);
+ctx.fill();
 }
+requestAnimationFrame(animate);
 }
-function openPanel() {
-playSe('enter');
-panelTitle.textContent = menuData[selectedIndex].title;
-panelContent.innerHTML = menuData[selectedIndex].content;
-subPanel.classList.add('open');
-}
-function closePanel() {
-if (subPanel.classList.contains('open')) {
-playSe('back');
-subPanel.classList.remove('open');
-}
-}
-menuItems.forEach((item, index) => {
-item.addEventListener('click', () => {
-if (selectedIndex === index) {
-openPanel();
-} else {
-updateMenu(index);
-}
-});
-});
-document.getElementById('btn-enter').addEventListener('click', openPanel);
-document.getElementById('btn-back').addEventListener('click', closePanel);
-document.getElementById('panel-close').addEventListener('click', closePanel);
-// スワイプでの上下移動対応（iPhone向け）
-let touchStartY = 0;
-window.addEventListener('touchstart', (e) => {
-touchStartY = e.touches[0].clientY;
-}, { passive: true });
-window.addEventListener('touchend', (e) => {
-if (subPanel.classList.contains('open')) return;
-const diffY = touchStartY - e.changedTouches[0].clientY;
-if (Math.abs(diffY) > 40) {
-if (diffY > 0) updateMenu(selectedIndex + 1);
-else updateMenu(selectedIndex - 1);
-}
-}, { passive: true });
-// 時計更新
-function updateClock() {
-const now = new Date();
-const y = now.getFullYear();
-const m = String(now.getMonth() + 1).padStart(2, '0');
-const d = String(now.getDate()).padStart(2, '0');
-const hh = String(now.getHours()).padStart(2, '0');
-const mm = String(now.getMinutes()).padStart(2, '0');
-const ss = String(now.getSeconds()).padStart(2, '0');
-document.getElementById('clock').textContent = ${y}/${m}/${d} ${hh}:${mm}:${ss};
-}
-setInterval(updateClock, 1000);
-updateClock();
-// 起動タップ処理
-const bootScreen = document.getElementById('boot-screen');
-bootScreen.addEventListener('click', function () {
-unlockAndPlayBoot();
-this.classList.add('fade-out');
-document.getElementById('ui-layer').classList.add('visible');
-});
-      title: "システム設定",
+animate();
